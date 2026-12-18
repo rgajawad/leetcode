@@ -1,70 +1,71 @@
 class LRUCache {
     struct Node{
-        int key;
-        int value;
-        Node* prev;
         Node* next;
-        Node(int k, int v) : key(k), value(v), prev(nullptr), next(nullptr) {}
+        Node* prev;
+        int key;
+        int val;
+        Node(int key, int val) : key(key), val(val), prev(nullptr), next(nullptr) {};
+
     };
 
-    int capacity;
-    unordered_map<int, Node*> mp;
+private:
+    unordered_map<int,Node*> key2node;
+    Node* head = new Node(-1,-1);
+    Node* tail = new Node(-1, -1);
+    int count = 0;
+    int cap;
 
-    Node *head;
-    Node *tail;
 
-    void addNode(Node* node){
-        node->next = head->next;
-        head->next->prev = node;
+    void addToFront(Node* node){
+        Node *temp = head->next;
         head->next = node;
         node->prev = head;
+        node->next = temp;
+        if(temp) temp->prev = node;
     }
 
-    void deleteNode(Node* node){
-        node->prev->next = node->next;
-        node->next->prev = node->prev;
+    void removeNode(Node* node){
+        Node* prev_ = node->prev;
+        prev_->next = node->next;
+        node->next->prev = prev_;
     }
 
-    void moveToFront(Node* node){
-        deleteNode(node);
-        addNode(node);
-    }
 
 public:
     LRUCache(int capacity) {
-        this->capacity = capacity;
-        head = new Node(0,0);
-        tail = new Node(0,0);
-
-        head->next = tail;
-        tail->prev = head;
-        
+       cap = capacity; 
+       head->next = tail; 
+       tail->prev = head;
     }
     
     int get(int key) {
-        if(!mp.count(key)) return -1;
-        Node *node = mp[key];
-        moveToFront(node);
-        return node->value;
+        if(!key2node.count(key)) return -1;
+        Node *node = key2node[key];
+        removeNode(node);
+        addToFront(node);
+        return node->val;
     }
     
     void put(int key, int value) {
-        if(mp.count(key)){
-            Node *node = mp[key];
-            node->value = value;
-            moveToFront(node);
-            return;
+        if(key2node.count(key)){
+            Node* node = key2node[key];
+            removeNode(node);
+            addToFront(node);
+            node->val = value;
         }
-        if(mp.size() == capacity){
-            Node *lru = tail->prev;
-            deleteNode(lru);
-            mp.erase(lru->key);
-            delete lru;
+        else{
+            Node* node = new Node(key, value);
+            addToFront(node);
+            key2node[key] = node;
+            count++;
+            if(count > cap){
+                Node* rm = tail->prev;
+                removeNode(rm);
+                key2node.erase(rm->key);
+                delete rm;
+                count--;
+            }
         }
-
-        Node *node = new Node(key, value);
-        addNode(node);
-        mp[key] = node;
     }
 };
 
